@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Print Reports</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #fff; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1a2d52; padding-bottom: 15px; margin-bottom: 20px; }
+        h2 { color: #1a2d52; margin: 0; }
+        .back-btn { color: #1a2d52; text-decoration: none; font-weight: bold; }
+
+        .controls { background: #f9f9f9; padding: 15px; border-radius: 4px; border: 1px solid #ddd; margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+        select { padding: 10px; border: 1px solid #ccc; border-radius: 4px; flex: 1; }
+        button.pdf-btn { background-color: #cc0000; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        #printable-area { padding: 40px; border: 1px solid #ddd; background: white; display: none; }
+        
+        /* --- PDF HEADER LAYOUT --- */
+        .pdf-header { 
+            display: flex; 
+            align-items: center; 
+            border-bottom: 4px solid #1a2d52; 
+            padding-bottom: 20px; 
+            margin-bottom: 30px; 
+            gap: 20px;
+        }
+        .pdf-logo { height: 80px; width: auto; }
+        .header-text { text-align: left; }
+        
+        .college-name { 
+            font-size: 1.4rem; 
+            font-weight: 900; /* BOLD */
+            color: #1a2d52; 
+            text-transform: uppercase; /* CAPS */
+            margin-bottom: 5px; 
+            line-height: 1.2;
+        }
+        .report-title { font-size: 1.1rem; color: #f26522; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;}
+        
+        .meta-row { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; color: #333; background: #f4f4f4; padding: 10px; border-radius: 4px;}
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th { text-align: left; background: #1a2d52; color: white; padding: 10px; border: 1px solid #1a2d52; }
+        td { padding: 8px; border: 1px solid #ccc; }
+        .status-present { color: green; font-weight: bold; }
+        .status-absent { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2 id="page-title">Reports</h2>
+        <a href="dashboard.html" class="back-btn">&larr; Back</a>
+    </div>
+
+    <div class="controls">
+        <select id="reportSelect" onchange="loadReport()">
+            <option value="">-- Select a Saved Attendance Record --</option>
+        </select>
+        <button class="pdf-btn" onclick="downloadPDF()">Download PDF</button>
+    </div>
+
+    <div id="printable-area">
+        <div class="pdf-header">
+            <img src="logo.png" alt="College Logo" class="pdf-logo">
+            
+            <div class="header-text">
+                <div class="college-name">PARVATHANENI BRAHMAYYA<br>SIDDHARTHA COLLEGE OF ART & SCIENCE</div>
+                <div class="report-title">Part-4 Attendance Report</div>
+            </div>
+        </div>
+
+        <div class="meta-row">
+            <span id="p-event">Event: Loading...</span>
+            <span id="p-date">Date: Loading...</span>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <strong>Unit:</strong> <span id="p-unit"></span> <br>
+            <strong>Summary:</strong> <span id="p-summary"></span>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>S.No</th>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Class</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="report-table"></tbody>
+        </table>
+        
+        <div style="margin-top: 60px; display: flex; justify-content: space-between; padding-top: 20px;">
+            <div style="text-align: center; width: 200px; border-top: 1px solid #333; padding-top: 5px;">Signature of Faculty</div>
+            <div style="text-align: center; width: 200px; border-top: 1px solid #333; padding-top: 5px;">Signature of Coordinator</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(sessionStorage.getItem('currentUser'));
+    if (!user) window.location.href = 'login.html';
+    document.getElementById('page-title').innerText = user.name + " Reports";
+
+    const recordKey = 'records_' + user.id;
+    const records = JSON.parse(localStorage.getItem(recordKey)) || [];
+    const select = document.getElementById('reportSelect');
+
+    records.reverse().forEach((rec, index) => {
+        const opt = document.createElement('option');
+        opt.value = index; 
+        opt.innerText = `${rec.eventName} (${rec.eventDate})`;
+        select.appendChild(opt);
+    });
+
+    function loadReport() {
+        const index = document.getElementById('reportSelect').value;
+        const area = document.getElementById('printable-area');
+        
+        if(index === "") { area.style.display = 'none'; return; }
+
+        const data = records[index];
+        area.style.display = 'block';
+
+        document.getElementById('p-event').innerText = "Event: " + data.eventName;
+        document.getElementById('p-date').innerText = "Date: " + data.eventDate;
+        document.getElementById('p-unit').innerText = user.name;
+        document.getElementById('p-summary').innerText = `Total: ${data.totalStudents} | Present: ${data.presentCount} | Absent: ${data.totalStudents - data.presentCount}`;
+
+        const tbody = document.getElementById('report-table');
+        tbody.innerHTML = '';
+        
+        data.details.forEach((s, i) => {
+            const statusClass = s.status === 'Present' ? 'status-present' : 'status-absent';
+            tbody.innerHTML += `<tr><td>${i+1}</td><td>${s.roll}</td><td>${s.name}</td><td>${s.stuClass}</td><td class="${statusClass}">${s.status}</td></tr>`;
+        });
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('printable-area');
+        const select = document.getElementById('reportSelect');
+        if(!select.value) { alert("Please select a report first."); return; }
+        const opt = { margin: 0.5, filename: 'Attendance_Report.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+</body>
+</html>

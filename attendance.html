@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Attendance</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #fff; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; }
+
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1a2d52; padding-bottom: 15px; margin-bottom: 20px; }
+        h2 { color: #1a2d52; margin: 0; }
+        
+        /* New Event Selector Styles */
+        select { padding: 10px; border: 1px solid #1a2d52; border-radius: 4px; font-weight: bold; color: #1a2d52; min-width: 200px; outline: none; }
+        .date-display { color: #f26522; font-size: 0.9rem; font-weight: bold; margin-top: 5px; text-align: right;}
+
+        .student-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f9f9f9; padding: 15px; margin-bottom: 10px;
+            border: 1px solid #eee; border-radius: 4px;
+        }
+        .student-info strong { color: #1a2d52; display: block; font-size: 1.05rem; }
+        .student-info span { color: #777; font-size: 0.9rem; }
+
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 48px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #f26522; } /* Orange Toggle */
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        .submit-btn {
+            display: block; width: 100%; padding: 15px; margin-top: 30px;
+            background-color: #1a2d52; color: white;
+            font-weight: bold; font-size: 1.1rem; border: none; border-radius: 4px; cursor: pointer;
+        }
+        .submit-btn:hover { background-color: #0f1c36; }
+        
+        .no-events-msg { color: #cc0000; font-size: 0.9rem; display: none; margin-top: 5px;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h2 id="unit-name">Attendance</h2>
+            <div style="color:#666; font-size:0.9rem;">Select Event to Mark</div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; align-items: flex-end;">
+            <select id="eventSelect" onchange="updateDateDisplay()">
+                <option value="">-- Select an Event --</option>
+            </select>
+            <div id="dateDisplay" class="date-display">Date: --/--/----</div>
+            <a href="events.html" id="noEventsMsg" class="no-events-msg">No events found. Click to Create.</a>
+        </div>
+    </div>
+
+    <div id="student-list"></div>
+
+    <button class="submit-btn" onclick="submitAttendance()">Submit Attendance</button>
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="dashboard.html" style="color: #666; text-decoration: none;">Cancel</a>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(sessionStorage.getItem('currentUser'));
+    if (!user) window.location.href = 'login.html';
+    document.getElementById('unit-name').innerText = user.name;
+
+    // 1. LOAD EVENTS & POPULATE DROPDOWN
+    const eventStorageKey = 'events_' + user.id;
+    const events = JSON.parse(localStorage.getItem(eventStorageKey)) || [];
+    const eventSelect = document.getElementById('eventSelect');
+    
+    if (events.length === 0) {
+        document.getElementById('noEventsMsg').style.display = 'block';
+        eventSelect.disabled = true;
+    } else {
+        // Sort events by date (newest first)
+        events.sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+        events.forEach(evt => {
+            const option = document.createElement('option');
+            option.value = evt.date; // We use date as value, or you could use a unique ID
+            option.text = evt.name;
+            // Store the full date in a data attribute for easy access
+            option.setAttribute('data-date', evt.date);
+            eventSelect.add(option);
+        });
+    }
+
+    // 2. UPDATE DATE WHEN EVENT IS SELECTED
+    function updateDateDisplay() {
+        const select = document.getElementById('eventSelect');
+        const display = document.getElementById('dateDisplay');
+        const selectedOption = select.options[select.selectedIndex];
+        
+        if (selectedOption.value) {
+            const dateVal = selectedOption.getAttribute('data-date');
+            display.innerText = "Date: " + dateVal;
+        } else {
+            display.innerText = "Date: --/--/----";
+        }
+    }
+
+    // 3. LOAD STUDENTS
+    const studentStorageKey = 'students_' + user.id;
+    const students = JSON.parse(localStorage.getItem(studentStorageKey)) || [];
+    const listContainer = document.getElementById('student-list');
+
+    if(students.length === 0) {
+        listContainer.innerHTML = "<div style='text-align:center; color:#777; padding:40px; background:#f9f9f9;'>No students found.<br>Please add students first.</div>";
+    } else {
+        students.forEach((s) => {
+            listContainer.innerHTML += `
+                <div class="student-row">
+                    <div class="student-info">
+                        <strong>${s.name}</strong>
+                        <span>#${s.roll} | ${s.stuClass}</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>`;
+        });
+    }
+
+    // 4. SUBMIT LOGIC
+   // ... Keep all previous code in attendance.html ... 
+
+    // REPLACE THE OLD submitAttendance FUNCTION WITH THIS:
+    function submitAttendance() {
+        const select = document.getElementById('eventSelect');
+        if (!select.value) { alert("Please select an Event first!"); return; }
+
+        const eventName = select.options[select.selectedIndex].text;
+        const eventDate = select.value;
+        
+        // 1. Gather Data
+        const attendanceData = [];
+        const rows = document.querySelectorAll('.student-row');
+        
+        rows.forEach((row, index) => {
+            // We stored roll/name/class in data attributes or we can grab text
+            // Let's grab the checkbox state
+            const checkbox = row.querySelector('input[type="checkbox"]');
+            const isPresent = checkbox.checked;
+            
+            // Re-construct student object from the loop (or better, map original array)
+            const studentObj = students[index]; // We access the global 'students' array
+            
+            attendanceData.push({
+                roll: studentObj.roll,
+                name: studentObj.name,
+                stuClass: studentObj.stuClass,
+                status: isPresent ? 'Present' : 'Absent'
+            });
+        });
+
+        // 2. Create Record Object
+        const newRecord = {
+            id: Date.now(), // Unique ID for this report
+            eventName: eventName,
+            eventDate: eventDate,
+            totalStudents: students.length,
+            presentCount: attendanceData.filter(s => s.status === 'Present').length,
+            details: attendanceData
+        };
+
+        // 3. Save to LocalStorage
+        const recordKey = 'records_' + user.id;
+        const pastRecords = JSON.parse(localStorage.getItem(recordKey)) || [];
+        pastRecords.push(newRecord);
+        localStorage.setItem(recordKey, JSON.stringify(pastRecords));
+
+        alert("Attendance Saved! You can now print it from the 'Reports' page.");
+        window.location.href = 'dashboard.html';
+    }
+</script>
+</body>
+</html>

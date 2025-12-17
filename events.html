@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Events</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #fff; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1a2d52; padding-bottom: 15px; margin-bottom: 20px; }
+        h2 { color: #1a2d52; margin: 0; }
+        .back-btn { color: #1a2d52; text-decoration: none; font-weight: bold; }
+
+        .form-card { background: #f9f9f9; padding: 25px; border: 1px solid #ddd; border-top: 4px solid #f26522; margin-bottom: 30px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; color: #555; margin-bottom: 5px; font-size: 0.9rem;}
+        input, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        
+        button.create { background-color: #f26522; color: white; border: none; padding: 12px; border-radius: 4px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
+        button.create:hover { background-color: #d9531e; }
+
+        .event-card { background: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 15px; display: flex; justify-content: space-between; border-left: 4px solid #1a2d52; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .event-date { color: #f26522; font-weight: bold; font-size: 0.9rem; display: block; margin-bottom: 5px;}
+        .event-title { margin: 0 0 5px 0; color: #1a2d52; font-size: 1.1rem; }
+        
+        .cancel-btn { color: #cc0000; border: 1px solid #cc0000; background: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .cancel-btn:hover { background: #cc0000; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2 id="unit-name">Manage Events</h2>
+        <a href="dashboard.html" class="back-btn">&larr; Back</a>
+    </div>
+
+    <div class="form-card">
+        <h3 style="margin-top:0; color:#1a2d52;">Create New Event</h3>
+        <div class="input-group"><label>Event Name</label><input type="text" id="eventName"></div>
+        <div class="input-group"><label>Date</label><input type="date" id="eventDate"></div>
+        <div class="input-group"><label>Description</label><textarea id="eventDesc" rows="2"></textarea></div>
+        <button class="create" onclick="addEvent()">Create Event</button>
+    </div>
+
+    <h3 style="color:#1a2d52;">Upcoming Events</h3>
+    <div id="events-list"></div>
+</div>
+
+<script>
+    const user = JSON.parse(sessionStorage.getItem('currentUser'));
+    if (!user) window.location.href = 'login.html';
+    document.getElementById('unit-name').innerText = user.name;
+    const storageKey = 'events_' + user.id;
+
+    function loadEvents() {
+        const events = JSON.parse(localStorage.getItem(storageKey)) || [];
+        const container = document.getElementById('events-list');
+        container.innerHTML = '';
+        if(events.length === 0) container.innerHTML = "<p style='color:#777;'>No events scheduled.</p>";
+        
+        events.sort((a, b) => new Date(b.date) - new Date(a.date));
+        events.forEach((evt, index) => {
+            container.innerHTML += `
+                <div class="event-card">
+                    <div>
+                        <span class="event-date">${evt.date}</span>
+                        <h3 class="event-title">${evt.name}</h3>
+                        <div style="color:#666; font-size:0.9rem;">${evt.desc}</div>
+                    </div>
+                    <button class="cancel-btn" onclick="removeEvent(${index})">Cancel</button>
+                </div>`;
+        });
+    }
+
+    function addEvent() {
+        const name = document.getElementById('eventName').value;
+        const date = document.getElementById('eventDate').value;
+        const desc = document.getElementById('eventDesc').value;
+        if(name && date) {
+            const events = JSON.parse(localStorage.getItem(storageKey)) || [];
+            events.push({ name, date, desc });
+            localStorage.setItem(storageKey, JSON.stringify(events));
+            loadEvents();
+            document.getElementById('eventName').value = '';
+            document.getElementById('eventDesc').value = '';
+        } else { alert("Name and Date are required."); }
+    }
+    
+    function removeEvent(i) {
+        if(confirm("Cancel this event?")) {
+            const events = JSON.parse(localStorage.getItem(storageKey)) || [];
+            events.splice(i, 1);
+            localStorage.setItem(storageKey, JSON.stringify(events));
+            loadEvents();
+        }
+    }
+    document.getElementById('eventDate').valueAsDate = new Date();
+    loadEvents();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Students</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #fff; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1a2d52; padding-bottom: 15px; margin-bottom: 20px; }
+        h2 { color: #1a2d52; margin: 0; }
+        .back-btn { color: #1a2d52; text-decoration: none; font-weight: bold; }
+        .back-btn:hover { text-decoration: underline; }
+
+        /* Form */
+        .add-box { background: #f4f4f4; padding: 20px; border-radius: 4px; display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; border: 1px solid #ddd; }
+        
+        input { padding: 10px; border: 1px solid #ccc; flex: 1; border-radius: 4px; min-width: 150px; }
+        input:focus { border-color: #1a2d52; outline: none; }
+        
+        button.add { background-color: #1a2d52; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button.add:hover { background-color: #0f1c36; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; background: #1a2d52; color: white; padding: 12px; }
+        td { padding: 12px; border-bottom: 1px solid #eee; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .delete-btn { color: #cc0000; background: none; border: 1px solid #cc0000; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+        .delete-btn:hover { background: #cc0000; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2 id="unit-name">Manage Roster</h2>
+        <a href="dashboard.html" class="back-btn">&larr; Back</a>
+    </div>
+
+    <div class="add-box">
+        <input type="text" id="rollNo" placeholder="Roll No (e.g. 237660P)">
+        <input type="text" id="stuName" placeholder="Student Name">
+        <input type="text" id="stuClass" placeholder="Class (e.g. BCA-2)">
+        <button class="add" onclick="addStudent()">ADD STUDENT</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Roll No</th>
+                <th>Student Name</th>
+                <th>Class</th>
+                <th style="text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="student-table"></tbody>
+    </table>
+</div>
+
+<script>
+    const user = JSON.parse(sessionStorage.getItem('currentUser'));
+    if (!user) window.location.href = 'login.html';
+    document.getElementById('unit-name').innerText = user.name;
+    const storageKey = 'students_' + user.id;
+
+    function loadStudents() {
+        const students = JSON.parse(localStorage.getItem(storageKey)) || [];
+        const tbody = document.getElementById('student-table');
+        tbody.innerHTML = '';
+        students.forEach((s, index) => {
+            tbody.innerHTML += `
+                <tr>
+                    <td style="font-weight:bold; color:#1a2d52;">${s.roll}</td>
+                    <td>${s.name}</td>
+                    <td>${s.stuClass}</td>
+                    <td style="text-align: right;"><button class="delete-btn" onclick="removeStudent(${index})">Remove</button></td>
+                </tr>`;
+        });
+    }
+
+    function addStudent() {
+        const roll = document.getElementById('rollNo').value.trim().toUpperCase();
+        const name = document.getElementById('stuName').value.trim();
+        const stuClass = document.getElementById('stuClass').value.trim();
+
+        if(roll && name && stuClass) {
+            const students = JSON.parse(localStorage.getItem(storageKey)) || [];
+            if (students.some(s => s.roll === roll)) { alert("Roll Number already exists!"); return; }
+            
+            students.push({ roll, name, stuClass });
+            localStorage.setItem(storageKey, JSON.stringify(students));
+            
+            document.getElementById('rollNo').value = '';
+            document.getElementById('stuName').value = '';
+            document.getElementById('stuClass').value = '';
+            loadStudents();
+        } else { alert("Please fill all fields."); }
+    }
+
+    function removeStudent(index) {
+        const students = JSON.parse(localStorage.getItem(storageKey)) || [];
+        students.splice(index, 1);
+        localStorage.setItem(storageKey, JSON.stringify(students));
+        loadStudents();
+    }
+    loadStudents();
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Login | PBSCAS</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* --- NEW HEADER BAR --- */
+        header {
+            background-color: white;
+            padding: 10px 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            border-bottom: 5px solid #f26522; /* Orange Line */
+        }
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logo-img {
+            height: 50px;
+            width: auto;
+        }
+        .college-name {
+            font-size: 1.2rem;
+            font-weight: 900; /* Extra Bold */
+            color: #1a2d52;   /* Navy Blue */
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Login Form Centering */
+        .main-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-card {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            border-top: 5px solid #1a2d52;
+        }
+        
+        h2 { color: #333; margin-top: 0; }
+        input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #f26522; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        button:hover { background-color: #d9531e; }
+        .error { color: red; font-size: 0.9rem; display: none; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-container">
+        <img src="logo.png" alt="Logo" class="logo-img">
+        <div class="college-name">PARVATHANENI BRAHMAYYA SIDDHARTHA COLLEGE OF ART & SCIENCE</div>
+    </div>
+</header>
+
+<div class="main-content">
+    <div class="login-card">
+        <h2>Faculty Portal</h2>
+        <p style="color:#666; margin-bottom: 20px;">Part-4 Attendance System</p>
+        
+        <input type="text" id="username" placeholder="Username (e.g., nss_u1)">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="handleLogin()">Login</button>
+        <p class="error" id="errorMsg">Invalid Credentials</p>
+    </div>
+</div>
+
+<script>
+    const users = {
+        'ghc_fac': { name: 'Good Habits Club', id: 'ghc', type: 'GHC' },
+        'nss_u1': { name: 'NSS Unit-1', id: 'nss1', type: 'NSS' },
+        'nss_u2': { name: 'NSS Unit-2', id: 'nss2', type: 'NSS' },
+        'nss_u3': { name: 'NSS Unit-3', id: 'nss3', type: 'NSS' },
+        'photo_fac': { name: 'Photography Club', id: 'photo', type: 'Club' },
+        'cult_fac': { name: 'Culturals Club', id: 'cult', type: 'Club' },
+        'ncc_8a': { name: 'NCC 8 Andhra Army-Navy', id: 'ncc8', type: 'NCC' },
+        'ncc_4a': { name: 'NCC 4 Andhra Army', id: 'ncc4', type: 'NCC' },
+        'ncc_3rnv': { name: 'NCC 3RNV Horse Riding', id: 'ncc3', type: 'NCC' },
+        'ncc_17a': { name: 'NCC 17 Andhra Army', id: 'ncc17', type: 'NCC' },
+        'gym_fac': { name: 'Gym', id: 'gym', type: 'Sports' },
+        'sports_fac': { name: 'Sports', id: 'sports', type: 'Sports' }
+    };
+
+    function handleLogin() {
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+        if (users[user] && pass === '1234') {
+            sessionStorage.setItem('currentUser', JSON.stringify(users[user]));
+            window.location.href = 'dashboard.html';
+        } else {
+            document.getElementById('errorMsg').style.display = 'block';
+        }
+    }
+</script>
+</body>
+</html>
